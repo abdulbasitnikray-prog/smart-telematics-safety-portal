@@ -1,0 +1,9 @@
+.operator-shell {
+  min-height: 100vh;
+  background-color: #0f172a;
+  padding-bottom: 5rem;
+}
+
+.operator-touch-btn {
+  min-height: 48px;
+}
