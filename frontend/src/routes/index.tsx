@@ -1,6 +1,8 @@
 import React from 'react';
 import { Routes, Route, Link, Navigate } from 'react-router-dom';
 import { ShieldCheck, QrCode, LayoutDashboard } from 'lucide-react';
+import { OperatorRoutes } from '../operator/routes';
+import { AdminRoutes } from '../admin/routes';
 
 export const PortalLandingPage: React.FC = () => {
   return (
@@ -62,6 +64,8 @@ export const AppRoutes: React.FC = () => {
   return (
     <Routes>
       <Route path="/" element={<PortalLandingPage />} />
+      <Route path="/operator/*" element={<OperatorRoutes />} />
+      <Route path="/admin/*" element={<AdminRoutes />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

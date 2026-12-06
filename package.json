@@ -18,7 +18,7 @@
     "db:seed": "npm run db:seed --workspace=backend",
     "db:studio": "npm run db:studio --workspace=backend",
     "db:reset": "npm run db:reset --workspace=backend",
-    "test": "npm run test --workspace=backend",
+    "test": "npx vitest run --config tests/vitest.config.ts",
     "lint": "eslint . --ext .ts,.tsx",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\""
   },
