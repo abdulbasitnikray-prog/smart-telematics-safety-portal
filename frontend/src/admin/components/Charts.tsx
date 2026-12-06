@@ -64,6 +64,8 @@ export const EquipmentStatusChart: React.FC<{ data: EquipmentStatusDistItem[] }>
                 borderRadius: '8px',
                 color: '#f8fafc',
               }}
+              itemStyle={{ color: '#f8fafc' }}
+              labelStyle={{ color: '#94a3b8' }}
             />
             <Legend />
           </PieChart>
@@ -89,6 +91,8 @@ export const InspectionTrendsChart: React.FC<{ data: InspectionTrendItem[] }> = 
                 borderRadius: '8px',
                 color: '#f8fafc',
               }}
+              itemStyle={{ color: '#f8fafc' }}
+              labelStyle={{ color: '#94a3b8' }}
             />
             <Legend />
             <Line type="monotone" dataKey="passed" name="Passed" stroke="#10b981" strokeWidth={2.5} />
@@ -124,6 +128,8 @@ export const PassFailBarChart: React.FC<{ passed: number; failed: number }> = ({
                 borderRadius: '8px',
                 color: '#f8fafc',
               }}
+              itemStyle={{ color: '#f8fafc' }}
+              labelStyle={{ color: '#94a3b8' }}
             />
             <Bar dataKey="count" name="Inspections" radius={[6, 6, 0, 0]}>
               <Cell fill="#10b981" />
@@ -152,6 +158,8 @@ export const CommonProblemsChart: React.FC<{ data: CommonProblemItem[] }> = ({ d
                 borderRadius: '8px',
                 color: '#f8fafc',
               }}
+              itemStyle={{ color: '#f8fafc' }}
+              labelStyle={{ color: '#94a3b8' }}
             />
             <Bar dataKey="count" name="Reports" fill="#f59e0b" radius={[6, 6, 0, 0]} />
           </BarChart>

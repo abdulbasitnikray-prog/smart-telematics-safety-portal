@@ -6,6 +6,7 @@ export function useQRScanner(onDetected: (code: string) => void) {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const elementId = 'operator-qr-reader';
+  const fileElementId = 'operator-qr-file-reader';
 
   const stopScanner = useCallback(async () => {
     if (scannerRef.current) {
@@ -44,10 +45,31 @@ export function useQRScanner(onDetected: (code: string) => void) {
       setIsScanning(false);
       const msg = err instanceof Error ? err.message : 'Unable to access camera';
       setCameraError(
-        `Camera permission denied or unavailable (${msg}). Please use manual equipment code entry below.`
+        `Camera permission denied or unavailable (${msg}). Use "Scan QR Image" or manual equipment code entry below.`
       );
     }
   }, [onDetected, stopScanner]);
+
+  const scanImageFile = useCallback(
+    async (file: File) => {
+      setCameraError(null);
+      await stopScanner();
+      const fileScanner = new Html5Qrcode(fileElementId);
+      try {
+        const decodedText = await fileScanner.scanFile(file, false);
+        onDetected(decodedText);
+      } catch {
+        setCameraError('Could not detect a valid QR code in the selected image.');
+      } finally {
+        try {
+          fileScanner.clear();
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+    },
+    [onDetected, stopScanner]
+  );
 
   useEffect(() => {
     return () => {
@@ -57,9 +79,11 @@ export function useQRScanner(onDetected: (code: string) => void) {
 
   return {
     elementId,
+    fileElementId,
     isScanning,
     cameraError,
     startScanner,
     stopScanner,
+    scanImageFile,
   };
 }

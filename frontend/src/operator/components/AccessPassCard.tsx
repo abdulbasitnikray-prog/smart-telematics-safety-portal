@@ -54,7 +54,7 @@ export const AccessPassCard: React.FC<AccessPassCardProps> = ({ pass }) => {
               <Cpu className="h-4 w-4" /> Equipment
             </span>
             <span className="font-semibold text-white">
-              {pass.equipment?.name} ({pass.equipment?.code})
+              {pass.equipment ? `${pass.equipment.name} (${pass.equipment.code})` : pass.equipmentId}
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -62,7 +62,7 @@ export const AccessPassCard: React.FC<AccessPassCardProps> = ({ pass }) => {
               <UserIcon className="h-4 w-4" /> Operator
             </span>
             <span className="font-medium text-slate-200">
-              {pass.operator?.name} ({pass.operator?.employeeId})
+              {pass.operator ? `${pass.operator.name} (${pass.operator.employeeId})` : pass.operatorId}
             </span>
           </div>
           <div className="flex items-center justify-between">

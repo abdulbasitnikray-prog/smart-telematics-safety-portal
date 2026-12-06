@@ -1,5 +1,5 @@
-import React from 'react';
-import { Camera, CameraOff } from 'lucide-react';
+import React, { useRef } from 'react';
+import { Camera, CameraOff, ImageUp } from 'lucide-react';
 import { Button } from '../../shared/components/Button';
 import { useQRScanner } from '../hooks/useQRScanner';
 
@@ -8,8 +8,24 @@ interface QRScannerProps {
 }
 
 export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess }) => {
-  const { elementId, isScanning, cameraError, startScanner, stopScanner } =
-    useQRScanner(onScanSuccess);
+  const {
+    elementId,
+    fileElementId,
+    isScanning,
+    cameraError,
+    startScanner,
+    stopScanner,
+    scanImageFile,
+  } = useQRScanner(onScanSuccess);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      scanImageFile(file);
+      e.target.value = '';
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -23,11 +39,12 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess }) => {
               <Camera className="mx-auto mb-2 h-10 w-10 text-slate-500" />
               <p className="text-sm font-medium text-slate-300">Camera Ready</p>
               <p className="mt-1 text-xs text-slate-500">
-                Tap "Start Camera Scan" to scan a machine QR label
+                Tap "Start Camera Scan" or upload a QR code image
               </p>
             </div>
           )}
         </div>
+        <div id={fileElementId} className="hidden" />
       </div>
 
       {cameraError && (
@@ -36,7 +53,16 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess }) => {
         </div>
       )}
 
-      <div className="flex gap-3">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+        data-testid="qr-file-input"
+      />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {!isScanning ? (
           <Button
             type="button"
@@ -60,6 +86,17 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess }) => {
             Stop Camera
           </Button>
         )}
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          className="w-full"
+          leftIcon={<ImageUp className="h-5 w-5" />}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          Scan QR Image
+        </Button>
       </div>
     </div>
   );

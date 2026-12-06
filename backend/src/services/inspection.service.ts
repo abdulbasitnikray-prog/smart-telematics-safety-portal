@@ -130,6 +130,10 @@ export const submitInspection = async (operatorId: string, input: SubmitInspecti
           status: 'ACTIVE',
           expiresAt: getPassExpiry(env.ACCESS_PASS_DURATION_HOURS),
         },
+        include: {
+          equipment: true,
+          operator: { select: { id: true, name: true, email: true, employeeId: true } },
+        },
       });
 
       await tx.auditLog.create({
