@@ -7,6 +7,35 @@ function getCameraErrorText(error: unknown): string {
   return 'Unknown camera error';
 }
 
+async function ensureCameraPreview(elementId: string): Promise<void> {
+  const video = document.getElementById(elementId)?.querySelector('video');
+  if (!(video instanceof HTMLVideoElement)) {
+    throw new Error('Camera started without creating a video preview.');
+  }
+
+  video.autoplay = true;
+  video.muted = true;
+  video.playsInline = true;
+  video.setAttribute('autoplay', '');
+  video.setAttribute('playsinline', '');
+  await video.play();
+
+  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !video.paused) return;
+
+  await new Promise<void>((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      video.removeEventListener('playing', onPlaying);
+      reject(new Error('Camera stream opened, but its video preview did not start.'));
+    }, 5000);
+    const onPlaying = () => {
+      window.clearTimeout(timeout);
+      resolve();
+    };
+    video.addEventListener('playing', onPlaying, { once: true });
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !video.paused) onPlaying();
+  });
+}
+
 const cameraHelp =
   'Check site camera permission and open the page directly in Safari or Chrome over HTTPS. You can also use Scan QR Image or manual entry.';
 
@@ -62,13 +91,10 @@ export function useQRScanner(onDetected: (code: string) => void) {
             // Ignore per-frame scan misses
           },
         );
-        return;
       } catch (preferredCameraError) {
         const preferredErrorText = getCameraErrorText(preferredCameraError);
         if (/permission|denied|not allowed|notallowed/i.test(preferredErrorText)) {
-          await stopScanner();
-          setCameraError(`Camera access was denied (${preferredErrorText}). ${cameraHelp}`);
-          return;
+          throw new Error(`Camera access was denied (${preferredErrorText}).`);
         }
 
         try {
@@ -77,12 +103,13 @@ export function useQRScanner(onDetected: (code: string) => void) {
           if (!camera) throw new Error('No cameras were found on this device.');
           await html5QrCode.start(camera.id, config, onSuccess, () => {});
         } catch (fallbackError) {
-          await stopScanner();
-          setCameraError(
-            `Could not start the camera (${preferredErrorText}; fallback: ${getCameraErrorText(fallbackError)}). ${cameraHelp}`,
+          throw new Error(
+            `Could not start the camera (${preferredErrorText}; fallback: ${getCameraErrorText(fallbackError)}).`,
           );
         }
       }
+
+      await ensureCameraPreview(elementId);
     } catch (error) {
       await stopScanner();
       setCameraError(`Could not start the camera (${getCameraErrorText(error)}). ${cameraHelp}`);
