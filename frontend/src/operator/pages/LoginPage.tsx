@@ -11,8 +11,8 @@ import { getErrorMessage } from '../../shared/services/api';
 export const OperatorLoginPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('operator1@telematics.com');
-  const [password, setPassword] = useState('Operator@123');
+  const [email, setEmail] = useState(import.meta.env.DEV ? 'operator1@telematics.com' : '');
+  const [password, setPassword] = useState(import.meta.env.DEV ? 'Operator@123' : '');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -68,10 +68,12 @@ export const OperatorLoginPage: React.FC = () => {
           Sign In to Operator Portal
         </Button>
 
-        <div className="rounded-lg border border-slate-700/70 bg-slate-900/60 p-3 text-xs text-slate-400">
-          <p className="font-semibold text-slate-300">Demo Operator Account:</p>
-          <p className="mt-0.5">operator1@telematics.com / Operator@123</p>
-        </div>
+        {import.meta.env.DEV && (
+          <div className="rounded-lg border border-slate-700/70 bg-slate-900/60 p-3 text-xs text-slate-400">
+            <p className="font-semibold text-slate-300">Demo Operator Account:</p>
+            <p className="mt-0.5">operator1@telematics.com / Operator@123</p>
+          </div>
+        )}
 
         <div className="text-center text-xs text-slate-400">
           Supervisor or Admin?{' '}

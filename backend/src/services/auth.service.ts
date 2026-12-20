@@ -60,7 +60,7 @@ export const registerUser = async (input: RegisterInput) => {
       name: input.name.trim(),
       email: input.email.toLowerCase().trim(),
       password: hashedPassword,
-      role: (input.role as Role) || 'OPERATOR',
+      role: Role.OPERATOR,
       employeeId: input.employeeId.trim(),
     },
     select: {

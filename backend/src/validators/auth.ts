@@ -15,7 +15,6 @@ export const registerSchema = z.object({
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
       'Password must contain at least one uppercase letter, one lowercase letter, and one number',
     ),
-  role: z.enum(['ADMIN', 'SUPERVISOR', 'OPERATOR']).optional().default('OPERATOR'),
   employeeId: z.string().min(3, 'Employee ID must be at least 3 characters'),
 });
 

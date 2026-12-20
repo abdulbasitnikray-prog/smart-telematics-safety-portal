@@ -37,5 +37,14 @@ describe('Auth Utilities & Validators (Unit)', () => {
         employeeId: 'EMP-99',
       }).success,
     ).toBe(false);
+
+    const registration = registerSchema.parse({
+      name: 'Test User',
+      email: 'test@telematics.com',
+      password: 'StrongPassword1',
+      employeeId: 'EMP-99',
+      role: 'ADMIN',
+    });
+    expect(registration).not.toHaveProperty('role');
   });
 });

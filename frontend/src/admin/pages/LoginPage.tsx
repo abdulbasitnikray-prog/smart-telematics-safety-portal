@@ -11,8 +11,8 @@ import { getErrorMessage } from '../../shared/services/api';
 export const AdminLoginPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@telematics.com');
-  const [password, setPassword] = useState('Admin@123');
+  const [email, setEmail] = useState(import.meta.env.DEV ? 'admin@telematics.com' : '');
+  const [password, setPassword] = useState(import.meta.env.DEV ? 'Admin@123' : '');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -72,11 +72,13 @@ export const AdminLoginPage: React.FC = () => {
           Sign In to Admin Dashboard
         </Button>
 
-        <div className="rounded-lg border border-slate-700/70 bg-slate-900/60 p-3 text-xs text-slate-400">
-          <p className="font-semibold text-slate-300">Demo Supervisor / Admin Accounts:</p>
-          <p className="mt-0.5">admin@telematics.com / Admin@123</p>
-          <p>supervisor@telematics.com / Supervisor@123</p>
-        </div>
+        {import.meta.env.DEV && (
+          <div className="rounded-lg border border-slate-700/70 bg-slate-900/60 p-3 text-xs text-slate-400">
+            <p className="font-semibold text-slate-300">Demo Supervisor / Admin Accounts:</p>
+            <p className="mt-0.5">admin@telematics.com / Admin@123</p>
+            <p>supervisor@telematics.com / Supervisor@123</p>
+          </div>
+        )}
 
         <div className="text-center text-xs text-slate-400">
           Machine Operator?{' '}

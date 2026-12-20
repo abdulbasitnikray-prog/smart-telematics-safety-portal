@@ -142,6 +142,12 @@ docker-compose exec backend npm run db:seed
 # Backend API: http://localhost:3000
 ```
 
+### Deploy to Render
+
+The full-stack app can be deployed from GitHub using the included Render
+Blueprint. Follow the [Render deployment guide](docs/deployment-render.md) to
+create the frontend, API, database, and initial admin account.
+
 ### Manual Setup (Development)
 
 ```bash
