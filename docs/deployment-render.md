@@ -26,6 +26,26 @@ The frontend gets its API URL from Render, the API restricts browser requests
 to the configured frontend origin, and database migrations run before the API
 starts on every deploy. Subsequent commits to `main` trigger Render deploys.
 
+## Recovering the initial admin
+
+The bootstrap hook runs only during the initial deployment; changing its
+environment variables later does not change an existing account's password.
+To safely create or reset the specified admin, run the recovery command locally
+with `DATABASE_URL` set to the Render database's external connection URL and
+the four `BOOTSTRAP_ADMIN_*` values set to the intended account. Also set
+`ADMIN_RECOVERY_CONFIRM=YES`, then run:
+
+```powershell
+npm run db:recover-admin --workspace=backend
+```
+
+The command only updates the password if that email already belongs to an
+admin, or creates that admin if the email is unused. It refuses to modify
+non-admin accounts and requires an explicit confirmation flag and a strong
+password. Keep the database URL and password private, and remove them from your
+local environment after the command completes. Never use a shared demo
+password on the public deployment.
+
 ## Free-plan limitations
 
 This Blueprint uses free plans to avoid provisioning paid resources

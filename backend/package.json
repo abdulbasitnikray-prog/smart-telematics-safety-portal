@@ -6,6 +6,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "db:bootstrap-admin": "node scripts/bootstrap-admin.cjs",
+    "db:recover-admin": "node scripts/recover-admin.cjs",
     "db:migrate": "prisma migrate dev",
     "db:seed": "ts-node prisma/seed.ts",
     "db:studio": "prisma studio",
