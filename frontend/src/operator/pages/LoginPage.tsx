@@ -6,13 +6,13 @@ import { Input } from '../../shared/components/Input';
 import { Button } from '../../shared/components/Button';
 import { ErrorMessage } from '../../shared/components/ErrorMessage';
 import { useAuth } from '../../shared/hooks/useAuth';
-import { getErrorMessage } from '../../shared/services/api';
+import { getErrorMessage, isDemoMode } from '../../shared/services/api';
 
 export const OperatorLoginPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState(import.meta.env.DEV ? 'operator1@telematics.com' : '');
-  const [password, setPassword] = useState(import.meta.env.DEV ? 'Operator@123' : '');
+  const [email, setEmail] = useState(import.meta.env.DEV || isDemoMode ? 'operator1@telematics.com' : '');
+  const [password, setPassword] = useState(import.meta.env.DEV || isDemoMode ? 'Operator@123' : '');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -68,10 +68,19 @@ export const OperatorLoginPage: React.FC = () => {
           Sign In to Operator Portal
         </Button>
 
-        {import.meta.env.DEV && (
+        {(import.meta.env.DEV || isDemoMode) && (
           <div className="rounded-lg border border-slate-700/70 bg-slate-900/60 p-3 text-xs text-slate-400">
-            <p className="font-semibold text-slate-300">Demo Operator Account:</p>
+            <p className="font-semibold text-slate-300">Presentation demo accounts:</p>
             <p className="mt-0.5">operator1@telematics.com / Operator@123</p>
+            {isDemoMode && (
+              <>
+                <p>operator2@telematics.com / Operator@123</p>
+                <p>operator3@telematics.com / Operator@123</p>
+                <p className="mt-2 text-amber-300">
+                  Sample data only. Changes are temporary and reset when this page reloads.
+                </p>
+              </>
+            )}
           </div>
         )}
 

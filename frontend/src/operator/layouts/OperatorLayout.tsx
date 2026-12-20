@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../shared/hooks/useAuth';
 import { ThemeToggle } from '../../shared/components/ThemeToggle';
+import { DemoModeBanner } from '../../shared/components/DemoModeBanner';
 import '../styles/operator.css';
 
 interface OperatorLayoutProps {
@@ -62,6 +63,7 @@ export const OperatorLayout: React.FC<OperatorLayoutProps> = ({ title, children 
         </div>
       </header>
 
+      <DemoModeBanner />
       <main className="mx-auto max-w-lg px-4 py-5">{children}</main>
 
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-800 bg-slate-900/95 backdrop-blur">

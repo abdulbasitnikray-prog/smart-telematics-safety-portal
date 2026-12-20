@@ -1,6 +1,8 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { createDemoAdapter } from './demo-api';
 
 const configuredApiUrl = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
+export const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true';
 const API_BASE_URL = configuredApiUrl
   ? configuredApiUrl.endsWith('/api')
     ? configuredApiUrl
@@ -13,6 +15,7 @@ export const api = axios.create({
     'Content-Type': 'application/json',
   },
   timeout: 15000,
+  adapter: isDemoMode ? createDemoAdapter : undefined,
 });
 
 api.interceptors.request.use(

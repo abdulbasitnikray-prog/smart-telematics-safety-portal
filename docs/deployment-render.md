@@ -1,8 +1,35 @@
-# Deploy with Render and Vercel
+# Temporary Demo and Full-Stack Deployment
 
+## Temporary presentation demo (Vercel only)
+
+For a presentation demo, deploy only the frontend to Vercel. The production
+build enables a browser-only mock API, so this mode needs no Render service,
+database, or API environment variables.
+
+1. In Vercel, choose **Add New → Project** and import this repository's `main`
+   branch.
+2. Keep the **Root Directory** at the repository root. [`vercel.json`](../vercel.json)
+   configures the Vite build and single-page routes.
+3. Deploy. The demo credentials are shown on the login screens:
+
+   | Role | Email | Password |
+   | --- | --- | --- |
+   | Admin | `admin@telematics.com` | `Admin@123` |
+   | Supervisor | `supervisor@telematics.com` | `Supervisor@123` |
+   | Operator 1 | `operator1@telematics.com` | `Operator@123` |
+   | Operator 2 | `operator2@telematics.com` | `Operator@123` |
+   | Operator 3 | `operator3@telematics.com` | `Operator@123` |
+
+This is a public, presentation-only demo. Accounts and sample data are bundled
+in the frontend; changes live in browser memory and reset on refresh. Do not
+enter real personal or operational data, and never reuse these credentials for
+a real deployment.
+
+## Full-stack option (Render API/database and Vercel frontend)
+
+Use these steps only if you later want the real backend and PostgreSQL database.
 The Render Blueprint in [`render.yaml`](../render.yaml) creates the Express API
-and PostgreSQL database. The React frontend is deployed separately to Vercel
-using [`vercel.json`](../vercel.json).
+and PostgreSQL database. The React frontend is deployed separately to Vercel.
 
 ## Render API and database
 
