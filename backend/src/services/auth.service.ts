@@ -3,7 +3,59 @@ import { prisma } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { comparePassword, hashPassword } from '../utils/hash';
 import { signToken } from '../utils/jwt';
-import { LoginInput, RegisterInput } from '../validators/auth';
+import { AdminCreateUserInput, LoginInput, RegisterInput } from '../validators/auth';
+
+const createUserAccount = async (
+  input: Pick<RegisterInput, 'name' | 'email' | 'password' | 'employeeId'>,
+  role: Role,
+  auditAction: string,
+  actorId?: string,
+) => {
+  const email = input.email.toLowerCase().trim();
+  const employeeId = input.employeeId.trim();
+
+  const existingEmail = await prisma.user.findUnique({ where: { email } });
+  if (existingEmail) {
+    throw new AppError('Email already registered', 409);
+  }
+
+  const existingEmp = await prisma.user.findUnique({ where: { employeeId } });
+  if (existingEmp) {
+    throw new AppError('Employee ID already registered', 409);
+  }
+
+  const user = await prisma.user.create({
+    data: {
+      name: input.name.trim(),
+      email,
+      password: await hashPassword(input.password),
+      role,
+      employeeId,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      employeeId: true,
+      isActive: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  await prisma.auditLog.create({
+    data: {
+      userId: actorId ?? user.id,
+      action: auditAction,
+      entityType: 'User',
+      entityId: user.id,
+      details: { email: user.email, role: user.role },
+    },
+  });
+
+  return user;
+};
 
 export const loginUser = async (input: LoginInput) => {
   const user = await prisma.user.findUnique({
@@ -40,40 +92,7 @@ export const loginUser = async (input: LoginInput) => {
 };
 
 export const registerUser = async (input: RegisterInput) => {
-  const existingEmail = await prisma.user.findUnique({
-    where: { email: input.email.toLowerCase().trim() },
-  });
-  if (existingEmail) {
-    throw new AppError('Email already registered', 409);
-  }
-
-  const existingEmp = await prisma.user.findUnique({
-    where: { employeeId: input.employeeId.trim() },
-  });
-  if (existingEmp) {
-    throw new AppError('Employee ID already registered', 409);
-  }
-
-  const hashedPassword = await hashPassword(input.password);
-  const user = await prisma.user.create({
-    data: {
-      name: input.name.trim(),
-      email: input.email.toLowerCase().trim(),
-      password: hashedPassword,
-      role: Role.OPERATOR,
-      employeeId: input.employeeId.trim(),
-    },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      employeeId: true,
-      isActive: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-  });
+  const user = await createUserAccount(input, Role.OPERATOR, 'USER_REGISTER');
 
   const token = signToken({
     userId: user.id,
@@ -81,17 +100,11 @@ export const registerUser = async (input: RegisterInput) => {
     role: user.role,
   });
 
-  await prisma.auditLog.create({
-    data: {
-      userId: user.id,
-      action: 'USER_REGISTER',
-      entityType: 'User',
-      entityId: user.id,
-      details: { email: user.email, role: user.role },
-    },
-  });
-
   return { user, token };
+};
+
+export const createManagedUser = async (input: AdminCreateUserInput, actorId: string) => {
+  return createUserAccount(input, input.role, 'USER_CREATED_BY_ADMIN', actorId);
 };
 
 export const getUserProfile = async (userId: string) => {

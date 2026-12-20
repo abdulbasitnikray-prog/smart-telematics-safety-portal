@@ -19,6 +19,8 @@ site, an Express API, and a PostgreSQL database. Deploy it from the repository's
    `BOOTSTRAP_ADMIN_*` variables from the API service's environment settings.
    The initial admin is created once; no demo accounts or seeded demo data are
    added to the hosted database.
+6. Sign in with that admin account and open **Operator & User Management** to
+   create supervisor and operator test accounts with unique passwords.
 
 The frontend gets its API URL from Render, the API restricts browser requests
 to the configured frontend origin, and database migrations run before the API

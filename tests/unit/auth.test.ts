@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { hashPassword, comparePassword } from '../../backend/src/utils/hash';
 import { signToken, verifyToken } from '../../backend/src/utils/jwt';
-import { loginSchema, registerSchema } from '../../backend/src/validators/auth';
+import { adminCreateUserSchema, loginSchema, registerSchema } from '../../backend/src/validators/auth';
 
 describe('Auth Utilities & Validators (Unit)', () => {
   it('hashes and verifies passwords with bcrypt', async () => {
@@ -46,5 +46,19 @@ describe('Auth Utilities & Validators (Unit)', () => {
       role: 'ADMIN',
     });
     expect(registration).not.toHaveProperty('role');
+  });
+
+  it('validates admin-created user roles and requires a strong password', () => {
+    const user = {
+      name: 'Test User',
+      email: 'test@telematics.com',
+      password: 'StrongPassword1',
+      employeeId: 'EMP-99',
+      role: 'SUPERVISOR',
+    };
+
+    expect(adminCreateUserSchema.safeParse(user).success).toBe(true);
+    expect(adminCreateUserSchema.safeParse({ ...user, password: 'Operator@12' }).success).toBe(false);
+    expect(adminCreateUserSchema.safeParse({ ...user, role: 'UNKNOWN' }).success).toBe(false);
   });
 });

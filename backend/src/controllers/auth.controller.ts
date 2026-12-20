@@ -14,6 +14,11 @@ export const register = async (req: AuthRequest, res: Response) => {
   sendSuccess(res, result, 'Registration successful', 201);
 };
 
+export const createUser = async (req: AuthRequest, res: Response) => {
+  const user = await authService.createManagedUser(req.body, req.user!.id);
+  sendSuccess(res, user, 'User created successfully', 201);
+};
+
 export const logout = async (_req: AuthRequest, res: Response) => {
   sendSuccess(res, { loggedOut: true }, 'Logged out successfully');
 };

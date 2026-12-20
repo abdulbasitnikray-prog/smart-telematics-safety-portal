@@ -9,6 +9,7 @@ import {
   MaintenancePriority,
   MaintenanceReport,
   MaintenanceStatus,
+  Role,
   User,
 } from '../../shared/types';
 import {
@@ -154,6 +155,17 @@ export const adminService = {
       success: boolean;
       data: (User & { _count?: { inspections: number; accessPasses: number } })[];
     }>(`/auth/users${qs}`);
+    return res.data.data;
+  },
+
+  async createUser(payload: {
+    name: string;
+    email: string;
+    password: string;
+    employeeId: string;
+    role: Role;
+  }): Promise<User> {
+    const res = await api.post<{ success: boolean; data: User }>('/auth/users', payload);
     return res.data.data;
   },
 
