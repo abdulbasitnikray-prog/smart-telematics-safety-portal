@@ -1,30 +1,45 @@
-# Deploy to Render
+# Deploy with Render and Vercel
 
-The Render Blueprint in [`render.yaml`](../render.yaml) creates a static React
-site, an Express API, and a PostgreSQL database. Deploy it from the repository's
-`main` branch:
+The Render Blueprint in [`render.yaml`](../render.yaml) creates the Express API
+and PostgreSQL database. The React frontend is deployed separately to Vercel
+using [`vercel.json`](../vercel.json).
+
+## Render API and database
 
 1. In the [Render Dashboard](https://dashboard.render.com/), choose **New >
    Blueprint** and connect this GitHub repository.
-2. Select `main` and confirm `render.yaml`.
-3. When prompted, set `FRONTEND_URL` to
-   `https://smart-telematics-frontend.onrender.com` and enter the initial
-   administrator's name, email, employee ID, and a unique password. If Render
-   assigns a different frontend URL, use that URL instead. The password must be
-   at least 12 characters and contain uppercase, lowercase, and numeric
-   characters.
-4. Wait for the API, database migrations, initial admin bootstrap, and frontend
-   deployment to complete. Open the URL for `smart-telematics-frontend`.
+2. Select `main` and confirm `render.yaml`. If you already deployed the old
+   Blueprint, syncing this change removes its Render-hosted frontend; the API
+   and database remain on Render.
+3. Enter the initial administrator's name, email, employee ID, and a unique
+   password when prompted. The password must be at least 12 characters and
+   contain uppercase, lowercase, and numeric characters.
+4. Wait for the API, database migrations, and initial admin bootstrap to
+   complete. Record the API service's `https://...onrender.com` URL.
 5. After the first successful deployment, remove the four
    `BOOTSTRAP_ADMIN_*` variables from the API service's environment settings.
    The initial admin is created once; no demo accounts or seeded demo data are
    added to the hosted database.
-6. Sign in with that admin account and open **Operator & User Management** to
-   create supervisor and operator test accounts with unique passwords.
 
-The frontend gets its API URL from Render, the API restricts browser requests
-to the configured frontend origin, and database migrations run before the API
-starts on every deploy. Subsequent commits to `main` trigger Render deploys.
+## Vercel frontend
+
+1. In Vercel, choose **Add New → Project** and import this repository. Keep the
+   **Root Directory** set to the repository root; `vercel.json` configures the
+   frontend build and SPA routes.
+2. Add the environment variable `VITE_API_URL` with the Render API URL from
+   the previous section, such as `https://smart-telematics-api.onrender.com`
+   (do not append `/api`). Deploy the project and copy its production domain.
+3. In Render, open **smart-telematics-api → Environment** and add
+   `FRONTEND_URL` with the exact Vercel production origin, for example
+   `https://your-project.vercel.app`, with no trailing slash. Save and redeploy
+   the API.
+4. If you change `VITE_API_URL` later, redeploy the Vercel project. Use the
+   production Vercel domain for login; preview domains are not allowed by the
+   API's exact-origin CORS setting.
+
+The API restricts browser requests to `FRONTEND_URL`, and database migrations
+run before the API starts on every deploy. Subsequent commits to `main` trigger
+deploys on both platforms.
 
 ## Recovering the initial admin
 

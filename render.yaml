@@ -25,8 +25,6 @@ services:
         value: 7d
       - key: ACCESS_PASS_DURATION_HOURS
         value: 8
-      - key: FRONTEND_URL
-        sync: false
       - key: BOOTSTRAP_ADMIN_NAME
         sync: false
       - key: BOOTSTRAP_ADMIN_EMAIL
@@ -35,22 +33,6 @@ services:
         sync: false
       - key: BOOTSTRAP_ADMIN_EMPLOYEE_ID
         sync: false
-
-  - type: web
-    name: smart-telematics-frontend
-    runtime: static
-    buildCommand: npm ci --include=dev && npm run build --workspace=frontend
-    staticPublishPath: frontend/dist
-    envVars:
-      - key: VITE_API_URL
-        fromService:
-          name: smart-telematics-api
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
 
 databases:
   - name: smart-telematics-db
