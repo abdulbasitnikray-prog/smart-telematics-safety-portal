@@ -1,6 +1,6 @@
 .operator-shell {
   min-height: 100vh;
-  background-color: #0f172a;
+  background-color: var(--shell-background);
   padding-bottom: 5rem;
 }
 

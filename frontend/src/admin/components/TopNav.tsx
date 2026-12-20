@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Menu, LogOut, Smartphone } from 'lucide-react';
 import { useAuth } from '../../shared/hooks/useAuth';
 import { Badge } from '../../shared/components/Badge';
+import { ThemeToggle } from '../../shared/components/ThemeToggle';
 
 interface TopNavProps {
   title: string;
@@ -32,6 +33,7 @@ export const TopNav: React.FC<TopNavProps> = ({ title, onMenuClick }) => {
       </div>
 
       <div className="flex items-center gap-3">
+        <ThemeToggle />
         <button
           onClick={() => navigate('/operator/dashboard')}
           className="hidden items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-700 hover:text-white sm:inline-flex"

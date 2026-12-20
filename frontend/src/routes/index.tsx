@@ -3,10 +3,12 @@ import { Routes, Route, Link, Navigate } from 'react-router-dom';
 import { ShieldCheck, QrCode, LayoutDashboard } from 'lucide-react';
 import { OperatorRoutes } from '../operator/routes';
 import { AdminRoutes } from '../admin/routes';
+import { ThemeToggle } from '../shared/components/ThemeToggle';
 
 export const PortalLandingPage: React.FC = () => {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 px-4 py-12">
+      <ThemeToggle className="fixed right-4 top-4 z-10" />
       <div className="mb-10 text-center">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-500/40">
           <ShieldCheck className="h-9 w-9 text-emerald-400" />
