@@ -30,17 +30,17 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess }) => {
   return (
     <div className="space-y-4">
       <div className="overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 p-3">
-        <div
-          id={elementId}
-          className="flex min-h-[240px] w-full items-center justify-center overflow-hidden rounded-xl bg-slate-950"
-        >
+        <div className="relative min-h-[240px] w-full overflow-hidden rounded-xl bg-slate-950">
+          <div id={elementId} className="min-h-[240px] w-full" />
           {!isScanning && (
-            <div className="p-6 text-center text-slate-400">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-slate-400">
               <Camera className="mx-auto mb-2 h-10 w-10 text-slate-500" />
-              <p className="text-sm font-medium text-slate-300">Camera Ready</p>
-              <p className="mt-1 text-xs text-slate-500">
-                Tap "Start Camera Scan" or upload a QR code image
-              </p>
+              <div>
+                <p className="text-sm font-medium text-slate-300">Camera Ready</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Tap "Start Camera Scan" or upload a QR code image
+                </p>
+              </div>
             </div>
           )}
         </div>
