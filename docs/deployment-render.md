@@ -20,10 +20,13 @@ database, or API environment variables.
    | Operator 2 | `operator2@telematics.com` | `Operator@123` |
    | Operator 3 | `operator3@telematics.com` | `Operator@123` |
 
-This is a public, presentation-only demo. Accounts and sample data are bundled
-in the frontend; changes live in browser memory and reset on refresh. Do not
-enter real personal or operational data, and never reuse these credentials for
-a real deployment.
+This is a public, presentation-only demo. The login screens let you create
+Operator, Supervisor, and Admin accounts; created accounts are saved in that
+browser's local storage and use salted password hashes. They are not shared
+between browsers or devices, and clearing site data removes them. Sample
+equipment and activity changes reset on refresh. This is not secure
+authentication: do not enter real personal or operational data, and never
+reuse demo passwords for a real deployment.
 
 ## Full-stack option (Render API/database and Vercel frontend)
 

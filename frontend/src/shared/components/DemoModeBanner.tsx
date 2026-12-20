@@ -7,6 +7,6 @@ export const DemoModeBanner: React.FC = () =>
       role="status"
       className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs font-medium text-amber-200"
     >
-      Presentation demo · sample data only · changes reset on page reload
+      Presentation demo · sample activity resets on reload · new accounts stay in this browser
     </div>
   ) : null;

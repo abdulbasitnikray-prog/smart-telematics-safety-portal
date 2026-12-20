@@ -17,15 +17,24 @@ import {
 
 interface DemoAccount {
   user: User;
-  password: string;
+  password?: string;
+  passwordHash?: string;
+  passwordSalt?: string;
 }
 
+interface StoredDemoAccount {
+  user: User;
+  passwordHash: string;
+  passwordSalt: string;
+}
+
+const demoAccountsStorageKey = 'telematics_demo_accounts';
 const now = () => new Date().toISOString();
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 const hoursFromNow = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
 const demoId = () => `demo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const accounts: DemoAccount[] = [
+const builtInAccounts: DemoAccount[] = [
   {
     user: {
       id: 'demo-admin',
@@ -63,6 +72,111 @@ const accounts: DemoAccount[] = [
     password: 'Operator@123',
   })),
 ];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isStoredDemoAccount(value: unknown): value is StoredDemoAccount {
+  if (!isRecord(value) || !isRecord(value.user)) return false;
+  const user = value.user;
+  return (
+    typeof user.id === 'string' &&
+    typeof user.name === 'string' &&
+    typeof user.email === 'string' &&
+    (user.role === 'ADMIN' || user.role === 'SUPERVISOR' || user.role === 'OPERATOR') &&
+    typeof user.employeeId === 'string' &&
+    typeof user.isActive === 'boolean' &&
+    typeof user.createdAt === 'string' &&
+    typeof value.passwordHash === 'string' &&
+    typeof value.passwordSalt === 'string'
+  );
+}
+
+function readStoredDemoAccounts(): StoredDemoAccount[] {
+  if (typeof localStorage === 'undefined') return [];
+  const rawAccounts = localStorage.getItem(demoAccountsStorageKey);
+  if (!rawAccounts) return [];
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawAccounts);
+  } catch {
+    throw new Error("Saved demo accounts are unreadable. Clear this site's local storage and try again.");
+  }
+
+  if (!Array.isArray(parsed) || !parsed.every(isStoredDemoAccount)) {
+    throw new Error("Saved demo accounts are invalid. Clear this site's local storage and try again.");
+  }
+  return parsed;
+}
+
+function loadDemoAccounts(): DemoAccount[] {
+  return [...builtInAccounts, ...readStoredDemoAccounts()];
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  return Uint8Array.from(hex.match(/.{2}/g) || [], (byte) => parseInt(byte, 16));
+}
+
+async function deriveDemoPassword(password: string, salt: Uint8Array): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const saltBuffer = new ArrayBuffer(salt.byteLength);
+  new Uint8Array(saltBuffer).set(salt);
+  const digest = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: saltBuffer, iterations: 100_000, hash: 'SHA-256' },
+    key,
+    256,
+  );
+  return bytesToHex(new Uint8Array(digest));
+}
+
+async function matchesDemoPassword(account: DemoAccount, password: string): Promise<boolean> {
+  if (account.password !== undefined) return account.password === password;
+  if (!account.passwordHash || !account.passwordSalt) return false;
+
+  const hash = await deriveDemoPassword(password, hexToBytes(account.passwordSalt));
+  if (hash.length !== account.passwordHash.length) return false;
+  let difference = 0;
+  for (let index = 0; index < hash.length; index += 1) {
+    difference |= hash.charCodeAt(index) ^ account.passwordHash.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+function validateNewDemoPassword(password: string): boolean {
+  return password.length >= 12 && /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password);
+}
+
+async function storeDemoAccount(user: User, password: string): Promise<void> {
+  if (typeof localStorage === 'undefined') {
+    throw new Error('Creating demo accounts requires browser local storage.');
+  }
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const passwordSalt = bytesToHex(salt);
+  const passwordHash = await deriveDemoPassword(password, salt);
+  const storedAccount = { user, passwordHash, passwordSalt };
+  const storedAccounts = readStoredDemoAccounts();
+  localStorage.setItem(demoAccountsStorageKey, JSON.stringify([...storedAccounts, storedAccount]));
+}
+
+function persistDemoAccountUser(account: DemoAccount): void {
+  if (!account.passwordHash || !account.passwordSalt) return;
+  if (typeof localStorage === 'undefined') {
+    throw new Error('Updating demo accounts requires browser local storage.');
+  }
+
+  const storedAccounts = readStoredDemoAccounts();
+  const index = storedAccounts.findIndex((entry) => entry.user.id === account.user.id);
+  if (index < 0) throw new Error('Saved demo account was not found in local storage.');
+  storedAccounts[index] = { ...storedAccounts[index], user: account.user };
+  localStorage.setItem(demoAccountsStorageKey, JSON.stringify(storedAccounts));
+}
 
 const checklistItems: ChecklistItem[] = [
   {
@@ -178,14 +292,14 @@ const passes: AccessPass[] = [
     id: 'pass-demo-001',
     inspectionId: 'inspection-demo-001',
     equipmentId: equipment[0].id,
-    operatorId: accounts[2].user.id,
+    operatorId: builtInAccounts[2].user.id,
     passCode: 'PASS-DEMO-001',
     status: 'ACTIVE',
     expiresAt: hoursFromNow(5),
     createdAt: daysAgo(0),
     updatedAt: daysAgo(0),
     equipment: equipment[0],
-    operator: accounts[2].user,
+    operator: builtInAccounts[2].user,
   },
 ];
 
@@ -193,14 +307,14 @@ const inspections: Inspection[] = [
   {
     id: 'inspection-demo-001',
     equipmentId: equipment[0].id,
-    operatorId: accounts[2].user.id,
+    operatorId: builtInAccounts[2].user.id,
     checklistId: checklists[0].id,
     status: 'PASSED',
     startedAt: daysAgo(0),
     completedAt: daysAgo(0),
     notes: 'All pre-operation checks completed.',
     equipment: equipment[0],
-    operator: accounts[2].user,
+    operator: builtInAccounts[2].user,
     checklist: checklists[0],
     responses: checklistItems
       .filter((item) => item.checklistId === checklists[0].id)
@@ -216,14 +330,14 @@ const inspections: Inspection[] = [
   {
     id: 'inspection-demo-002',
     equipmentId: equipment[1].id,
-    operatorId: accounts[3].user.id,
+    operatorId: builtInAccounts[3].user.id,
     checklistId: checklists[1].id,
     status: 'FAILED',
     startedAt: daysAgo(1),
     completedAt: daysAgo(1),
     notes: 'Leak found during the pre-operation inspection.',
     equipment: equipment[1],
-    operator: accounts[3].user,
+    operator: builtInAccounts[3].user,
     checklist: checklists[1],
     responses: [
       {
@@ -243,7 +357,7 @@ const maintenanceReports: MaintenanceReport[] = [
   {
     id: 'maintenance-demo-001',
     equipmentId: equipment[1].id,
-    reportedById: accounts[3].user.id,
+    reportedById: builtInAccounts[3].user.id,
     title: 'Hydraulic hose leak',
     description: 'A small leak was observed near the main cylinder.',
     priority: 'HIGH',
@@ -251,7 +365,7 @@ const maintenanceReports: MaintenanceReport[] = [
     createdAt: daysAgo(1),
     updatedAt: daysAgo(1),
     equipment: equipment[1],
-    reportedBy: accounts[3].user,
+    reportedBy: builtInAccounts[3].user,
   },
 ];
 
@@ -273,7 +387,7 @@ function getString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
-function accountForToken(config: Parameters<AxiosAdapter>[0]): DemoAccount | undefined {
+function accountForToken(config: Parameters<AxiosAdapter>[0], accounts: DemoAccount[]): DemoAccount | undefined {
   const authorization = config.headers.get('Authorization');
   if (typeof authorization !== 'string' || !authorization.startsWith('Bearer demo:')) return undefined;
   const email = decodeURIComponent(authorization.slice('Bearer demo:'.length)).toLowerCase();
@@ -291,7 +405,7 @@ function makeError(config: Parameters<AxiosAdapter>[0], status: number, message:
   return new AxiosError(message, AxiosError.ERR_BAD_REQUEST, config, undefined, response);
 }
 
-function dashboardStats(): DashboardStats {
+function dashboardStats(accounts: DemoAccount[]): DashboardStats {
   const opCount = accounts.filter((account) => account.user.role === 'OPERATOR').length;
   const passed = inspections.filter((inspection) => inspection.status === 'PASSED').length;
   const failed = inspections.filter((inspection) => inspection.status === 'FAILED').length;
@@ -321,15 +435,19 @@ export const createDemoAdapter: AxiosAdapter = async (config) => {
   const url = new URL(config.url || '/', 'http://demo.local');
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const body = bodyRecord(config.data);
+  const accounts = loadDemoAccounts();
 
   if (method === 'POST' && path === '/auth/login') {
     const email = getString(body.email).trim().toLowerCase();
     const password = getString(body.password);
-    const account = accounts.find(
-      (entry) => entry.user.email === email && entry.password === password && entry.user.isActive,
-    );
-    if (!account) throw makeError(config, 401, 'Invalid demo email or password.');
-    const payload = success({ user: account.user, token: `demo:${encodeURIComponent(email)}` });
+    const account = accounts.find((entry) => entry.user.email === email && entry.user.isActive);
+    if (!account || !(await matchesDemoPassword(account, password))) {
+      throw makeError(config, 401, 'Invalid demo email or password.');
+    }
+    const payload = success({
+      user: account.user,
+      token: `demo:${encodeURIComponent(email)}`,
+    });
     return {
       data: payload,
       status: 200,
@@ -340,10 +458,46 @@ export const createDemoAdapter: AxiosAdapter = async (config) => {
   }
 
   if (method === 'POST' && path === '/auth/register') {
-    throw makeError(config, 403, 'Public registration is disabled in this demo.');
+    const email = getString(body.email).trim().toLowerCase();
+    const password = getString(body.password);
+    const employeeId = getString(body.employeeId).trim();
+    const name = getString(body.name).trim();
+    const role = getString(body.role) as Role;
+    if (accounts.some((entry) => entry.user.email === email)) {
+      throw makeError(config, 409, 'Email already registered.');
+    }
+    if (accounts.some((entry) => entry.user.employeeId.toLowerCase() === employeeId.toLowerCase())) {
+      throw makeError(config, 409, 'Employee ID already registered.');
+    }
+    if (!name || !employeeId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw makeError(config, 400, 'Enter a valid name, email, and employee ID.');
+    }
+    if (!validateNewDemoPassword(password)) {
+      throw makeError(config, 400, 'Password must be at least 12 characters with uppercase, lowercase, and a number.');
+    }
+    if (!['ADMIN', 'SUPERVISOR', 'OPERATOR'].includes(role)) {
+      throw makeError(config, 400, 'Invalid demo role.');
+    }
+    const user: User = {
+      id: demoId(),
+      name,
+      email,
+      role,
+      employeeId,
+      isActive: true,
+      createdAt: now(),
+    };
+    await storeDemoAccount(user, password);
+    return {
+      data: success(user),
+      status: 201,
+      statusText: 'Created',
+      headers: new AxiosHeaders(),
+      config,
+    };
   }
 
-  const account = accountForToken(config);
+  const account = accountForToken(config, accounts);
   if (path === '/auth/me' && method === 'GET') {
     if (!account) throw makeError(config, 401, 'Demo session expired. Please sign in again.');
     return {
@@ -370,7 +524,7 @@ export const createDemoAdapter: AxiosAdapter = async (config) => {
   let data: unknown;
 
   if (method === 'GET' && path === '/dashboard/stats') {
-    data = dashboardStats();
+    data = dashboardStats(accounts);
   } else if (method === 'GET' && path === '/dashboard/equipment-status') {
     data = equipmentStatus.map((status) => ({
       status,
@@ -647,10 +801,16 @@ export const createDemoAdapter: AxiosAdapter = async (config) => {
     const name = getString(body.name).trim();
     const role = getString(body.role) as Role;
     if (accounts.some((entry) => entry.user.email === email)) throw makeError(config, 409, 'Email already registered.');
-    if (accounts.some((entry) => entry.user.employeeId === employeeId)) {
+    if (accounts.some((entry) => entry.user.employeeId.toLowerCase() === employeeId.toLowerCase())) {
       throw makeError(config, 409, 'Employee ID already registered.');
     }
     if (!['ADMIN', 'SUPERVISOR', 'OPERATOR'].includes(role)) throw makeError(config, 400, 'Invalid demo role.');
+    if (!name || !employeeId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw makeError(config, 400, 'Enter a valid name, email, and employee ID.');
+    }
+    if (!validateNewDemoPassword(password)) {
+      throw makeError(config, 400, 'Password must be at least 12 characters with uppercase, lowercase, and a number.');
+    }
     const user: User = {
       id: demoId(),
       name,
@@ -660,13 +820,14 @@ export const createDemoAdapter: AxiosAdapter = async (config) => {
       isActive: true,
       createdAt: now(),
     };
-    accounts.push({ user, password });
+    await storeDemoAccount(user, password);
     data = user;
   } else if (path.startsWith('/auth/users/') && method === 'PUT') {
     const id = path.split('/')[3];
     const entry = accounts.find((candidate) => candidate.user.id === id);
     if (!entry) throw makeError(config, 404, 'Demo user not found.');
     entry.user.isActive = body.isActive === true;
+    persistDemoAccountUser(entry);
     data = entry.user;
   } else {
     throw makeError(config, 404, `Demo API route not implemented: ${method} ${path}`);
