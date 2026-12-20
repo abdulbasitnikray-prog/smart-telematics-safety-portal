@@ -131,6 +131,9 @@ cd smart-telematics-safety-portal
 cp .env.example .env
 cp backend/.env.example backend/.env
 
+# Run this three times to generate POSTGRES_PASSWORD, JWT_SECRET, and JWT_REFRESH_SECRET
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
 # Start all services
 docker-compose up -d
 
@@ -141,6 +144,10 @@ docker-compose exec backend npm run db:seed
 # Frontend: http://localhost:5173
 # Backend API: http://localhost:3000
 ```
+
+Set the three generated values in the root `.env` before starting Compose. Keep
+the JWT secrets distinct. If you run the backend outside Compose, also set the
+JWT secrets in `backend/.env`.
 
 ### Deploy to Render
 

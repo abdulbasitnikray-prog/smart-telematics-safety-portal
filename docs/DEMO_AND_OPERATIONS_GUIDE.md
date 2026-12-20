@@ -48,9 +48,11 @@ This platform replaces paper-based industrial equipment safety checklists with a
    - Ensure `backend/.env` exists (copied from `backend/.env.example`) with your PostgreSQL connection string:
      ```env
      DATABASE_URL="postgresql://telematics_user:telematics_pass@localhost:5432/telematics_db"
-     JWT_SECRET=smart-telematics-nust-seecs-jwt-secret-key-2026
+     JWT_SECRET=<first unique generated secret>
+     JWT_REFRESH_SECRET=<second unique generated secret>
      ACCESS_PASS_DURATION_HOURS=8
      ```
+   - Generate separate secrets by running `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` twice. Replace both placeholders; never commit the resulting values.
 3. **Run Prisma migrations and seed sample data**:
    ```powershell
    cd backend
@@ -81,6 +83,15 @@ npm test
 Executes all 7 Vitest + Supertest test suites (20 unit, integration, and API tests).
 
 ### Option C — Run via Docker Compose
+Copy `.env.example` to `.env`, set `POSTGRES_PASSWORD`, and set distinct random
+values for `JWT_SECRET` and `JWT_REFRESH_SECRET`. Generate each secret with:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+The database port is bound to localhost only.
+
 ```powershell
 docker compose up --build
 ```

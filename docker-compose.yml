@@ -6,15 +6,15 @@ services:
     container_name: telematics_db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: telematics_user
-      POSTGRES_PASSWORD: telematics_pass
-      POSTGRES_DB: telematics_db
+      POSTGRES_USER: ${POSTGRES_USER:?required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_DB: ${POSTGRES_DB:?required}
     ports:
-      - '5432:5432'
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U telematics_user -d telematics_db']
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -28,12 +28,12 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      DATABASE_URL: postgresql://telematics_user:telematics_pass@postgres:5432/telematics_db
-      JWT_SECRET: super-secret-jwt-key-for-production-change-this
+      DATABASE_URL: postgresql://${POSTGRES_USER:?required}:${POSTGRES_PASSWORD:?required}@postgres:5432/${POSTGRES_DB:?required}
+      JWT_SECRET: ${JWT_SECRET:?required}
       JWT_EXPIRES_IN: 24h
-      JWT_REFRESH_SECRET: super-secret-refresh-jwt-key-change-this
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?required}
       JWT_REFRESH_EXPIRES_IN: 7d
-      FRONTEND_URL: http://localhost:5173
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       ACCESS_PASS_DURATION_HOURS: 8
     ports:
       - '3000:3000'
