@@ -1,6 +1,15 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 
+function getCameraErrorText(error: unknown): string {
+  if (typeof error === 'string') return error;
+  if (error instanceof Error) return error.message;
+  return 'Unknown camera error';
+}
+
+const cameraHelp =
+  'Check site camera permission and open the page directly in Safari or Chrome over HTTPS. You can also use Scan QR Image or manual entry.';
+
 export function useQRScanner(onDetected: (code: string) => void) {
   const [isScanning, setIsScanning] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -25,28 +34,58 @@ export function useQRScanner(onDetected: (code: string) => void) {
 
   const startScanner = useCallback(async () => {
     setCameraError(null);
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError(`Camera scanning requires HTTPS and browser camera support. ${cameraHelp}`);
+      return;
+    }
+
+    const config = { fps: 10, qrbox: { width: 240, height: 240 } };
+
     try {
       const html5QrCode = new Html5Qrcode(elementId);
       scannerRef.current = html5QrCode;
       setIsScanning(true);
+      const onSuccess = (decodedText: string) => {
+        void stopScanner();
+        onDetected(decodedText);
+      };
 
-      await html5QrCode.start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 240, height: 240 } },
-        (decodedText) => {
-          stopScanner();
-          onDetected(decodedText);
-        },
-        () => {
-          // Ignore per-frame scan misses
+      try {
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          {
+            ...config,
+            videoConstraints: { facingMode: { ideal: 'environment' } },
+          },
+          onSuccess,
+          () => {
+            // Ignore per-frame scan misses
+          },
+        );
+        return;
+      } catch (preferredCameraError) {
+        const preferredErrorText = getCameraErrorText(preferredCameraError);
+        if (/permission|denied|not allowed|notallowed/i.test(preferredErrorText)) {
+          await stopScanner();
+          setCameraError(`Camera access was denied (${preferredErrorText}). ${cameraHelp}`);
+          return;
         }
-      );
-    } catch (err) {
-      setIsScanning(false);
-      const msg = err instanceof Error ? err.message : 'Unable to access camera';
-      setCameraError(
-        `Camera permission denied or unavailable (${msg}). Use "Scan QR Image" or manual equipment code entry below.`
-      );
+
+        try {
+          const cameras = await Html5Qrcode.getCameras();
+          const camera = cameras.find(({ label }) => /back|rear|environment/i.test(label)) || cameras[0];
+          if (!camera) throw new Error('No cameras were found on this device.');
+          await html5QrCode.start(camera.id, config, onSuccess, () => {});
+        } catch (fallbackError) {
+          await stopScanner();
+          setCameraError(
+            `Could not start the camera (${preferredErrorText}; fallback: ${getCameraErrorText(fallbackError)}). ${cameraHelp}`,
+          );
+        }
+      }
+    } catch (error) {
+      await stopScanner();
+      setCameraError(`Could not start the camera (${getCameraErrorText(error)}). ${cameraHelp}`);
     }
   }, [onDetected, stopScanner]);
 
@@ -68,7 +107,7 @@ export function useQRScanner(onDetected: (code: string) => void) {
         }
       }
     },
-    [onDetected, stopScanner]
+    [onDetected, stopScanner],
   );
 
   useEffect(() => {

@@ -107,6 +107,7 @@ docker compose up --build
 3. **Scan a Demo QR Code**:
    - Click **Start Camera Scan** and hold one of the demo QR codes below (or open `docs/demo-qr-codes.html` on another screen/printout) in front of your webcam/phone camera; **OR**
    - Type the code (e.g., `CNC-001`) into **Manual Equipment Code Entry** and click **Find Equipment**.
+   - On a phone, open the deployed site directly in Safari or Chrome over HTTPS and allow camera access for the site. If scanning still fails, use **Scan QR Image** or enter the equipment code manually.
 4. Review the **Equipment Details** card (category, location, manufacturer, serial number, operational status).
 5. Tap **Start Safety Checklist** and answer every item (`YES`, `NO`, `N/A`) with optional remarks.
 6. Tap **Submit Safety Inspection**:
